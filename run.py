@@ -12,8 +12,6 @@ if __name__ == '__main__':
 
     catch_errors()
 
-    params = get_params()
+    model = LogoRecognition(config["storage"]["weights"])
 
-    model = LogoRecognition(config["storage"]["weights"], runtime_config=params)
-
-    run_default(model, fps=params.fps, continue_on_error=params.continue_on_error)
+    run_default(model)

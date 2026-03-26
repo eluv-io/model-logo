@@ -6,10 +6,6 @@ system_model_path: /ml/models/logo
 storage:
   # where the weights are found at runtime
   weights: weights
-runtime:
-  default:
-    fps: 4
-    allow_single_frame: false
 inference:
   # general:
   inference_type: "r"

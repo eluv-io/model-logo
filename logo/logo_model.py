@@ -1,9 +1,7 @@
 import os
-import time
 import json
 from typing import List
 
-import yaml
 from PIL import Image
 import numpy as np
 import torch
@@ -15,11 +13,7 @@ from .yolo import load_model
 from .resnext_with_AMSoftmaxLoss import ResNeXt_with_AMSoftmaxLoss
 from .utils import logger
 
-from dataclasses import dataclass
-from typing import Union
-
-from common_ml.model import FrameModel, FrameTag
-from common_ml.types import Data
+from common_ml.tagging.models.frame_based import FrameModel, FrameTag
 from config import config
 
 import pathlib
@@ -33,25 +27,11 @@ class DictToClass:
         for k in dict:
             setattr(self, k, dict[k])
 
-@dataclass
-class RuntimeConfig(Data):
-    fps: float
-    allow_single_frame: bool
-    
-    @staticmethod
-    def from_dict(data: dict) -> 'RuntimeConfig':
-        return RuntimeConfig(**data)
-
 class LogoRecognition(FrameModel):
-    def __init__(self,
-                 model_input_path,
-                 runtime_config: Union[dict, RuntimeConfig]
-                 ):
-        if isinstance(runtime_config, dict):
-            self.config = RuntimeConfig.from_dict(runtime_config)
-        else:
-            self.config = runtime_config
-    
+    def __init__(
+        self,
+        model_input_path,
+    ):
         self.model_input_path = model_input_path
 
         # specify device for torch
@@ -235,9 +215,9 @@ class LogoRecognition(FrameModel):
         scores, rows = torch.max(cos_sim, 0)
         return rows.cpu().numpy(), np.round(scores.cpu().numpy(), 3)
     
-    def tag(self, frame: np.ndarray) -> List[FrameTag]:
+    def tag_frame(self, img: np.ndarray) -> List[FrameTag]:
         # convert from rgb to bgr
-        frame = frame[:, :, ::-1]
+        frame = img[:, :, ::-1]
         frame = np.expand_dims(frame, axis=0)
         
         batch_yolo_preds = self.yolo_detect(frame, self.detect_thres, self.nms_iou_thres)
@@ -275,6 +255,9 @@ class LogoRecognition(FrameModel):
                                     'y2': float(round(bbox[3]/h, 4))
                                     }
                             }
-                res.append(FrameTag.from_dict(curr_tag))
+                res.append(FrameTag(
+                    tag=curr_tag["text"],
+                    box=curr_tag["box"]
+                ))
                 
         return res
